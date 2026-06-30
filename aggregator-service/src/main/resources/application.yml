@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: aggregator-service
+  threads:
+    virtual:
+      enabled: true
+
+services:
+  product-service:
+    url: ${PRODUCT_SERVICE_URL:http://localhost:8080}
+  order-service:
+    url: ${ORDER_SERVICE_URL:http://localhost:8081}
+  cart-service:
+    url: ${CART_SERVICE_URL:http://localhost:8082}
+
+server:
+  port: 8083
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://jaeger:4318/v1/traces}
+  tracing:
+    sampling:
+      probability: 1.0
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      downstreamService:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10000
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+  retry:
+    instances:
+      downstreamService:
+        maxAttempts: 3
+        waitDuration: 500ms
